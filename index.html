@@ -1,0 +1,596 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Metrología e Instrumentación Industrial</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- Chosen Palette: Warm neutrals (stone-50 to stone-200) for background, dark slate (slate-800) for typography, and muted teal/cyan (teal-600) for interactive accents and calls to action. -->
+    <!-- Application Structure Plan: A side-navigation dashboard structure. It transforms a linear manual into a modular reference tool. Sections include: 'Inicio' (Impact), 'Conceptos' (Interactive definitions), 'Exactitud vs Precisión' (Visual simulator), 'Trazabilidad' (Hierarchical cascade), 'Fuentes de Error' (Tabbed exploring), and 'Simulador de Calibración' (Interactive calculator for TUR and EMP based on practices 1 & 2). This allows users to jump directly to specific reference points or tools needed on the plant floor. -->
+    <!-- Visualization & Content Choices: 
+    1. Accuracy/Precision -> Goal: Compare/Inform -> Scatter Chart (Chart.js) -> User toggles states -> Clarifies abstract concepts visually -> Chart.js (NO SVG). 
+    2. Traceability -> Goal: Organize/Hierarchy -> HTML/CSS Stacked Blocks -> Click to reveal layers -> Shows unbroken chain of calibration -> Tailwind Flex/Grid. 
+    3. Calibration Calculator -> Goal: Apply knowledge -> HTML Form + JS Logic -> User inputs dummy or real certificate data to see Pass/Fail -> Practical application of Module 5 & 7. -->
+    <!-- CONFIRMATION: NO SVG graphics used. NO Mermaid JS used. -->
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; }
+        .chart-container {
+            position: relative;
+            width: 100%;
+            max-width: 600px;
+            margin-left: auto;
+            margin-right: auto;
+            height: 40vh;
+            max-height: 400px;
+        }
+        @media (min-width: 768px) {
+            .chart-container { height: 350px; }
+        }
+        .nav-btn { transition: all 0.3s ease; }
+        .nav-btn.active { background-color: #0f766e; color: white; border-left: 4px solid #042f2e; }
+        .nav-btn:not(.active):hover { background-color: #e7e5e4; }
+        .fade-in { animation: fadeIn 0.4s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        .pyramid-level { transition: all 0.3s ease; cursor: pointer; }
+        .pyramid-level:hover { transform: scale(1.02); }
+    </style>
+</head>
+<body class="bg-stone-50 text-slate-800 flex flex-col md:flex-row min-h-screen overflow-x-hidden">
+
+    <nav class="w-full md:w-64 bg-stone-100 border-b md:border-b-0 md:border-r border-stone-300 flex flex-col shrink-0 z-10 shadow-sm">
+        <div class="p-6 bg-stone-200 border-b border-stone-300">
+            <h1 class="text-xl font-bold text-slate-900 tracking-tight">Metrología Industrial</h1>
+            <p class="text-xs text-slate-600 mt-1">Guía Interactiva de Campo</p>
+        </div>
+        <div class="flex-1 overflow-y-auto py-4 flex flex-col gap-1 px-2" id="nav-container">
+            <button data-target="sec-inicio" class="nav-btn active text-left px-4 py-3 rounded-md text-sm font-medium w-full">Inicio e Impacto</button>
+            <button data-target="sec-conceptos" class="nav-btn text-left px-4 py-3 rounded-md text-sm font-medium w-full">Fundamentos y Conceptos</button>
+            <button data-target="sec-exactitud" class="nav-btn text-left px-4 py-3 rounded-md text-sm font-medium w-full">Exactitud vs Precisión</button>
+            <button data-target="sec-trazabilidad" class="nav-btn text-left px-4 py-3 rounded-md text-sm font-medium w-full">Trazabilidad</button>
+            <button data-target="sec-fuentes" class="nav-btn text-left px-4 py-3 rounded-md text-sm font-medium w-full">Fuentes de Incertidumbre</button>
+            <button data-target="sec-simulador" class="nav-btn text-left px-4 py-3 rounded-md text-sm font-medium w-full">Simulador de Calibración</button>
+        </div>
+    </nav>
+
+    <main class="flex-1 p-6 md:p-10 lg:p-12 overflow-y-auto bg-stone-50">
+        
+        <section id="sec-inicio" class="content-section fade-in max-w-5xl mx-auto">
+            <div class="mb-8">
+                <h2 class="text-3xl font-extrabold text-teal-800 mb-4">La Importancia de la Medición Confiable</h2>
+                <p class="text-lg text-slate-700 leading-relaxed bg-white p-6 rounded-lg shadow-sm border border-stone-200">
+                    Bienvenido a la guía interactiva de Instrumentación y Metrología. En el entorno industrial moderno, la optimización, seguridad y calidad dependen de una variable crítica: <strong>la capacidad de medir con fidelidad</strong>. Esta sección explora por qué los datos metrológicos confiables son el pilar de cualquier planta. Seleccione una tarjeta para explorar su impacto.
+                </p>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div class="bg-white p-6 rounded-xl shadow border-t-4 border-teal-600 hover:shadow-lg transition-shadow">
+                    <div class="text-4xl mb-4">&#9881;</div>
+                    <h3 class="text-xl font-bold text-slate-800 mb-2">Operación y Control</h3>
+                    <p class="text-sm text-slate-600">Para que un lazo automatizado (PID) actúe correctamente, requiere información exacta. Desviaciones causan inyección innecesaria de energía, degradación de producto y sobrefacturación.</p>
+                </div>
+                <div class="bg-white p-6 rounded-xl shadow border-t-4 border-amber-500 hover:shadow-lg transition-shadow">
+                    <div class="text-4xl mb-4">&#128295;</div>
+                    <h3 class="text-xl font-bold text-slate-800 mb-2">Mantenimiento Predictivo</h3>
+                    <p class="text-sm text-slate-600">Los datos determinan cuándo intervenir equipos. Una lectura falsa de caída de presión en un filtro puede provocar cavitación en bombas, causando daños mecánicos severos.</p>
+                </div>
+                <div class="bg-white p-6 rounded-xl shadow border-t-4 border-rose-600 hover:shadow-lg transition-shadow">
+                    <div class="text-4xl mb-4">&#9888;</div>
+                    <h3 class="text-xl font-bold text-slate-800 mb-2">Seguridad y HSE</h3>
+                    <p class="text-sm text-slate-600">La última línea de defensa técnica. Medir erróneamente impide que los Sistemas Instrumentados de Seguridad actúen ante sobrepresiones o fugas de gases nocivos.</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="sec-conceptos" class="content-section fade-in max-w-5xl mx-auto hidden">
+            <div class="mb-8">
+                <h2 class="text-3xl font-extrabold text-teal-800 mb-4">Fundamentos del Lazo de Medición</h2>
+                <p class="text-lg text-slate-700 leading-relaxed bg-white p-6 rounded-lg shadow-sm border border-stone-200">
+                    Explore la anatomía de un sistema de medición industrial. Haga clic en los diferentes componentes del diagrama de flujo inferior para visualizar sus definiciones técnicas y entender cómo interactúan desde el proceso físico hasta el patrón de referencia.
+                </p>
+            </div>
+
+            <div class="flex flex-col lg:flex-row gap-8 items-start">
+                <div class="w-full lg:w-1/3 flex flex-col gap-3">
+                    <button class="concept-btn bg-stone-200 hover:bg-teal-100 text-slate-800 font-bold py-4 px-4 rounded shadow text-left border-l-4 border-stone-400 active-concept" data-info="vp">
+                        1. Variable de Proceso (VP)
+                    </button>
+                    <div class="text-center text-stone-400 text-xl font-bold">&#8595;</div>
+                    <button class="concept-btn bg-stone-200 hover:bg-teal-100 text-slate-800 font-bold py-4 px-4 rounded shadow text-left border-l-4 border-stone-400" data-info="sensor">
+                        2. Instrumento (Sensor/Transmisor)
+                    </button>
+                    <div class="text-center text-stone-400 text-xl font-bold">&#8595;</div>
+                    <button class="concept-btn bg-stone-200 hover:bg-teal-100 text-slate-800 font-bold py-4 px-4 rounded shadow text-left border-l-4 border-stone-400" data-info="valor">
+                        3. Valor Medido
+                    </button>
+                    
+                    <div class="mt-6 p-4 border-2 border-dashed border-stone-300 rounded bg-stone-100">
+                        <button class="concept-btn bg-stone-800 hover:bg-stone-700 text-white font-bold py-3 px-4 rounded shadow text-center w-full" data-info="patron">
+                            Patrón de Referencia
+                        </button>
+                        <p class="text-xs text-center mt-2 text-stone-500">Se usa para calibrar el instrumento</p>
+                    </div>
+                </div>
+                <div class="w-full lg:w-2/3 bg-white p-8 rounded-xl shadow-md border border-stone-200 min-h-[300px]" id="concept-display">
+                    <h3 class="text-2xl font-bold text-teal-700 mb-3" id="cd-title">Variable de Proceso (VP)</h3>
+                    <p class="text-slate-700 mb-4" id="cd-desc">Cualquier condición física, química o fisicoquímica del proceso que es de interés medir, monitorear o controlar.</p>
+                    <div class="bg-stone-50 p-4 rounded border border-stone-200" id="cd-examples">
+                        <ul class="list-disc pl-5 text-sm text-slate-700 space-y-1">
+                            <li><strong>Presión:</strong> Fuerza sobre unidad de área (bar, psi, kPa).</li>
+                            <li><strong>Temperatura:</strong> Nivel térmico (ºC, K, ºF).</li>
+                            <li><strong>Nivel:</strong> Altura de interfaz en contenedor (m, %, mm).</li>
+                            <li><strong>Flujo:</strong> Volumen/masa por unidad de tiempo (m³/h, kg/s).</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="sec-exactitud" class="content-section fade-in max-w-5xl mx-auto hidden">
+            <div class="mb-8">
+                <h2 class="text-3xl font-extrabold text-teal-800 mb-4">Error, Exactitud y Precisión</h2>
+                <p class="text-lg text-slate-700 leading-relaxed bg-white p-6 rounded-lg shadow-sm border border-stone-200">
+                    En metrología, "preciso" y "exacto" no son sinónimos. Utilice los controles a continuación para visualizar la diferencia fundamental usando la clásica analogía del tiro al blanco, donde el centro de la gráfica representa el <strong>Valor Real (Patrón)</strong> y los puntos representan múltiples <strong>Valores Medidos</strong>.
+                </p>
+            </div>
+
+            <div class="flex flex-col lg:flex-row gap-8">
+                <div class="w-full lg:w-1/3 flex flex-col gap-4">
+                    <div class="bg-white p-4 rounded shadow border border-stone-200">
+                        <h4 class="font-bold text-slate-800 mb-2 border-b pb-2">Seleccione un Escenario:</h4>
+                        <div class="space-y-2">
+                            <button class="target-btn w-full text-left px-3 py-2 bg-teal-600 text-white rounded text-sm font-medium" data-type="high-high">Alta Exactitud, Alta Precisión</button>
+                            <button class="target-btn w-full text-left px-3 py-2 bg-stone-200 hover:bg-stone-300 text-slate-800 rounded text-sm font-medium" data-type="low-high">Baja Exactitud, Alta Precisión</button>
+                            <button class="target-btn w-full text-left px-3 py-2 bg-stone-200 hover:bg-stone-300 text-slate-800 rounded text-sm font-medium" data-type="high-low">Alta Exactitud, Baja Precisión</button>
+                            <button class="target-btn w-full text-left px-3 py-2 bg-stone-200 hover:bg-stone-300 text-slate-800 rounded text-sm font-medium" data-type="low-low">Baja Exactitud, Baja Precisión</button>
+                        </div>
+                    </div>
+                    <div class="bg-slate-800 text-white p-5 rounded shadow">
+                        <h4 class="font-bold mb-2 text-teal-300">Fórmula de Error (E)</h4>
+                        <div class="text-xl font-mono text-center bg-slate-900 py-2 rounded mb-3">E = V_m - V_r</div>
+                        <p class="text-xs text-slate-300"><strong>Error Sistemático:</strong> Sesgo constante (afecta exactitud, se corrige calibrando).<br><strong>Error Aleatorio:</strong> Variación impredecible (afecta precisión, no se elimina).</p>
+                    </div>
+                </div>
+                
+                <div class="w-full lg:w-2/3 bg-white p-4 rounded-xl shadow-md border border-stone-200 flex flex-col items-center">
+                    <h3 class="text-lg font-bold text-slate-700 mb-2" id="chart-title-accuracy">Estado Ideal</h3>
+                    <p class="text-sm text-slate-500 mb-4 text-center" id="chart-desc-accuracy">Los puntos están agrupados cerca del centro (Valor Verdadero). Instrumento confiable.</p>
+                    <div class="chart-container">
+                        <canvas id="accuracyChart"></canvas>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="sec-trazabilidad" class="content-section fade-in max-w-5xl mx-auto hidden">
+            <div class="mb-8">
+                <h2 class="text-3xl font-extrabold text-teal-800 mb-4">Cadena de Trazabilidad Metrológica</h2>
+                <p class="text-lg text-slate-700 leading-relaxed bg-white p-6 rounded-lg shadow-sm border border-stone-200">
+                    ¿Cómo sabemos que 1 bar en nuestra planta es realmente 1 bar? La trazabilidad es una cadena ininterrumpida de calibraciones comparativas que vincula su instrumento de proceso con el Sistema Internacional de Unidades (SI). Haga clic en cada nivel de la pirámide (de abajo hacia arriba) para revelar su función y el incremento de la incertidumbre.
+                </p>
+            </div>
+
+            <div class="flex flex-col md:flex-row gap-8">
+                <div class="w-full md:w-1/2 flex flex-col items-center gap-2 mt-4" id="pyramid-container">
+                    <div class="pyramid-level bg-stone-800 text-white w-2/5 p-3 text-center rounded shadow cursor-pointer text-sm font-bold" data-level="1">Patrón Internacional (BIPM)</div>
+                    <div class="text-stone-400 font-bold">&#8595;</div>
+                    <div class="pyramid-level bg-slate-600 text-white w-3/5 p-3 text-center rounded shadow cursor-pointer text-sm font-bold" data-level="2">Patrón Nacional (CENAM/NIST)</div>
+                    <div class="text-stone-400 font-bold">&#8595;</div>
+                    <div class="pyramid-level bg-teal-700 text-white w-4/5 p-3 text-center rounded shadow cursor-pointer text-sm font-bold" data-level="3">Laboratorio Acreditado</div>
+                    <div class="text-stone-400 font-bold">&#8595;</div>
+                    <div class="pyramid-level bg-teal-500 text-white w-11/12 p-3 text-center rounded shadow cursor-pointer text-sm font-bold" data-level="4">Patrón de Taller / Planta</div>
+                    <div class="text-stone-400 font-bold">&#8595;</div>
+                    <div class="pyramid-level bg-stone-200 text-slate-800 border-2 border-slate-800 w-full p-4 text-center rounded shadow cursor-pointer font-bold" data-level="5">Instrumento de Proceso (Campo)</div>
+                </div>
+
+                <div class="w-full md:w-1/2 bg-white p-6 rounded-xl shadow border border-stone-200">
+                    <div class="h-full flex flex-col justify-center min-h-[250px]">
+                        <div id="trace-default" class="text-center text-slate-500">
+                            <div class="text-5xl mb-4">&#128072;</div>
+                            <p>Seleccione un nivel de la pirámide para visualizar sus características y nivel de incertidumbre.</p>
+                        </div>
+                        <div id="trace-content" class="hidden">
+                            <div class="flex justify-between items-start mb-4 border-b pb-2">
+                                <h3 class="text-2xl font-bold text-teal-800" id="trace-title">Nivel</h3>
+                                <span class="bg-stone-200 text-xs font-bold px-2 py-1 rounded" id="trace-unc">Incertidumbre: -</span>
+                            </div>
+                            <p class="text-slate-700 mb-4" id="trace-desc">Descripción</p>
+                            <div class="bg-stone-50 p-3 text-sm border-l-4 border-teal-500" id="trace-example">Ejemplo</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="sec-fuentes" class="content-section fade-in max-w-5xl mx-auto hidden">
+            <div class="mb-8">
+                <h2 class="text-3xl font-extrabold text-teal-800 mb-4">Fuentes de Incertidumbre en Campo</h2>
+                <p class="text-lg text-slate-700 leading-relaxed bg-white p-6 rounded-lg shadow-sm border border-stone-200">
+                    La medición perfecta no existe en un entorno industrial. Cada vez que realizamos una lectura, factores ambientales, de instalación y del proceso introducen errores. Seleccione la variable física para revisar los mitigadores técnicos recomendados para cada falla común.
+                </p>
+            </div>
+
+            <div class="bg-white rounded-xl shadow-md border border-stone-200 overflow-hidden">
+                <div class="flex flex-wrap border-b border-stone-200 bg-stone-100" id="tabs-container">
+                    <button class="source-tab flex-1 py-4 px-6 text-center font-bold text-teal-800 border-b-4 border-teal-600 bg-white" data-target="tab-presion">Presión</button>
+                    <button class="source-tab flex-1 py-4 px-6 text-center font-bold text-slate-600 border-b-4 border-transparent hover:bg-stone-200" data-target="tab-temp">Temperatura</button>
+                    <button class="source-tab flex-1 py-4 px-6 text-center font-bold text-slate-600 border-b-4 border-transparent hover:bg-stone-200" data-target="tab-nivel">Nivel</button>
+                    <button class="source-tab flex-1 py-4 px-6 text-center font-bold text-slate-600 border-b-4 border-transparent hover:bg-stone-200" data-target="tab-flujo">Flujo</button>
+                </div>
+
+                <div class="p-6 md:p-8 min-h-[300px]">
+                    <div id="tab-presion" class="tab-content block fade-in">
+                        <h3 class="text-xl font-bold mb-4 text-slate-800">Factores en Mediciones de Presión</h3>
+                        <div class="grid md:grid-cols-2 gap-4">
+                            <div class="bg-stone-50 p-4 border border-stone-200 rounded">
+                                <h4 class="font-bold text-rose-700 mb-1">Efecto Hidrostático</h4>
+                                <p class="text-sm text-slate-600 mb-2">Transmisor instalado por debajo de la toma de proceso con líneas llenas de líquido añade presión falsa.</p>
+                                <p class="text-xs font-bold text-teal-700 bg-teal-50 inline-block px-2 py-1 rounded">Mitigación: Compensación de elevación en calibración.</p>
+                            </div>
+                            <div class="bg-stone-50 p-4 border border-stone-200 rounded">
+                                <h4 class="font-bold text-rose-700 mb-1">Histéresis del Sensor</h4>
+                                <p class="text-sm text-slate-600 mb-2">Deformación no lineal de membranas elásticas al subir y bajar presión rápidamente.</p>
+                                <p class="text-xs font-bold text-teal-700 bg-teal-50 inline-block px-2 py-1 rounded">Mitigación: Respetar límites y calibraciones cíclicas.</p>
+                            </div>
+                            <div class="bg-stone-50 p-4 border border-stone-200 rounded md:col-span-2">
+                                <h4 class="font-bold text-amber-600 mb-1">Instalación: Líneas de Impulso</h4>
+                                <p class="text-sm text-slate-600 mb-2">Burbujas en líneas de líquidos o condensados en gases introducen ruido masivo.</p>
+                                <p class="text-xs font-bold text-teal-700 bg-teal-50 inline-block px-2 py-1 rounded">Regla: Pendiente mínima 8%, uso correcto de válvulas de purga.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="tab-temp" class="tab-content hidden fade-in">
+                        <h3 class="text-xl font-bold mb-4 text-slate-800">Factores en Mediciones de Temperatura</h3>
+                        <div class="grid md:grid-cols-2 gap-4">
+                            <div class="bg-stone-50 p-4 border border-stone-200 rounded">
+                                <h4 class="font-bold text-rose-700 mb-1">Resistencia de Cables (Pt100)</h4>
+                                <p class="text-sm text-slate-600 mb-2">En conexiones de 2 hilos, el ohmiaje del cable suma temperatura irreal a la lectura.</p>
+                                <p class="text-xs font-bold text-teal-700 bg-teal-50 inline-block px-2 py-1 rounded">Mitigación: Uso de conexiones a 3 o 4 hilos.</p>
+                            </div>
+                            <div class="bg-stone-50 p-4 border border-stone-200 rounded">
+                                <h4 class="font-bold text-rose-700 mb-1">Autocalentamiento</h4>
+                                <p class="text-sm text-slate-600 mb-2">Corriente de excitación del transmisor calienta la punta sensora por efecto Joule.</p>
+                                <p class="text-xs font-bold text-teal-700 bg-teal-50 inline-block px-2 py-1 rounded">Mitigación: Corrientes bajas, asegurar inmersión.</p>
+                            </div>
+                            <div class="bg-stone-50 p-4 border border-stone-200 rounded md:col-span-2">
+                                <h4 class="font-bold text-amber-600 mb-1">Pérdida por Conducción en Termopozo</h4>
+                                <p class="text-sm text-slate-600 mb-2">El calor se fuga hacia la pared exterior de la tubería, marcando temperatura inferior a la real.</p>
+                                <p class="text-xs font-bold text-teal-700 bg-teal-50 inline-block px-2 py-1 rounded">Regla: Inserción mínima = 10x diámetro externo del termopozo.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="tab-nivel" class="tab-content hidden fade-in">
+                        <h3 class="text-xl font-bold mb-4 text-slate-800">Factores en Mediciones de Nivel</h3>
+                        <div class="grid md:grid-cols-2 gap-4">
+                            <div class="bg-stone-50 p-4 border border-stone-200 rounded">
+                                <h4 class="font-bold text-rose-700 mb-1">Variación de Densidad</h4>
+                                <p class="text-sm text-slate-600 mb-2">En presión hidrostática, si la temperatura/composición cambia la densidad, el nivel calculado falla (P = ρ·g·h).</p>
+                                <p class="text-xs font-bold text-teal-700 bg-teal-50 inline-block px-2 py-1 rounded">Mitigación: Sensores volumétricos (Radar) o compensación.</p>
+                            </div>
+                            <div class="bg-stone-50 p-4 border border-stone-200 rounded">
+                                <h4 class="font-bold text-rose-700 mb-1">Turbulencia y Espuma</h4>
+                                <p class="text-sm text-slate-600 mb-2">Espuma gruesa absorbe ondas de radar/ultrasonido. Turbulencia causa oscilaciones.</p>
+                                <p class="text-xs font-bold text-teal-700 bg-teal-50 inline-block px-2 py-1 rounded">Mitigación: Tubos aquietadores, radares de onda guiada.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="tab-flujo" class="tab-content hidden fade-in">
+                        <h3 class="text-xl font-bold mb-4 text-slate-800">Factores en Mediciones de Flujo</h3>
+                        <div class="grid md:grid-cols-2 gap-4">
+                            <div class="bg-stone-50 p-4 border border-stone-200 rounded">
+                                <h4 class="font-bold text-rose-700 mb-1">Perfil de Velocidad</h4>
+                                <p class="text-sm text-slate-600 mb-2">Codos/válvulas generan remolinos. Medidores (ultrasónicos/magnéticos) leen erróneamente.</p>
+                                <p class="text-xs font-bold text-teal-700 bg-teal-50 inline-block px-2 py-1 rounded">Regla: Tramos rectos 10-20x Diám aguas arriba.</p>
+                            </div>
+                            <div class="bg-stone-50 p-4 border border-stone-200 rounded">
+                                <h4 class="font-bold text-rose-700 mb-1">Desgaste Geométrico</h4>
+                                <p class="text-sm text-slate-600 mb-2">Erosión en placas de orificio altera el canto vivo y el coeficiente de descarga.</p>
+                                <p class="text-xs font-bold text-teal-700 bg-teal-50 inline-block px-2 py-1 rounded">Mitigación: Inspección física periódica.</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="sec-simulador" class="content-section fade-in max-w-5xl mx-auto hidden">
+            <div class="mb-8">
+                <h2 class="text-3xl font-extrabold text-teal-800 mb-4">Simulador de Aceptación (Calculadora de Taller)</h2>
+                <p class="text-lg text-slate-700 leading-relaxed bg-white p-6 rounded-lg shadow-sm border border-stone-200">
+                    Basado en las Prácticas 1 y 2. Ingrese los datos de una calibración teórica en campo para evaluar el cumplimiento metrológico de un transmisor de proceso. El sistema calculará el Error Máximo Permitido (EMP), el Error del Instrumento, y emitirá el dictamen técnico automático bajo la regla <code>|Error| + Incertidumbre &le; EMP</code>.
+                </p>
+            </div>
+
+            <div class="flex flex-col lg:flex-row gap-6">
+                <div class="w-full lg:w-1/2 bg-white p-6 rounded-xl shadow-md border border-stone-200">
+                    <h3 class="font-bold text-lg border-b pb-2 mb-4 text-slate-800">1. Datos del Lazo (Tolerancia)</h3>
+                    <div class="grid grid-cols-2 gap-4 mb-6">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">Rango Mínimo</label>
+                            <input type="number" id="calc-rmin" value="4" class="w-full p-2 border rounded bg-stone-50" step="any">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">Rango Máximo</label>
+                            <input type="number" id="calc-rmax" value="20" class="w-full p-2 border rounded bg-stone-50" step="any">
+                        </div>
+                        <div class="col-span-2">
+                            <label class="block text-xs font-bold text-slate-600 mb-1">Tolerancia del Proceso (± % del Span)</label>
+                            <input type="number" id="calc-tol" value="1.0" class="w-full p-2 border rounded bg-stone-50" step="any">
+                        </div>
+                    </div>
+
+                    <h3 class="font-bold text-lg border-b pb-2 mb-4 text-slate-800">2. Datos de Calibración</h3>
+                    <div class="grid grid-cols-2 gap-4 mb-6">
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">Lectura Patrón (Vr)</label>
+                            <input type="number" id="calc-vr" value="20.00" class="w-full p-2 border border-teal-300 rounded bg-teal-50" step="any">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-bold text-slate-600 mb-1">Lectura Instrumento (Vm)</label>
+                            <input type="number" id="calc-vm" value="20.18" class="w-full p-2 border border-teal-300 rounded bg-teal-50" step="any">
+                        </div>
+                        <div class="col-span-2">
+                            <label class="block text-xs font-bold text-slate-600 mb-1">Incertidumbre Reportada (U)</label>
+                            <input type="number" id="calc-u" value="0.03" class="w-full p-2 border rounded bg-stone-50" step="any">
+                        </div>
+                    </div>
+
+                    <button id="btn-calcular" class="w-full bg-teal-700 hover:bg-teal-800 text-white font-bold py-3 px-4 rounded shadow-md transition-colors">
+                        Calcular Dictamen
+                    </button>
+                </div>
+
+                <div class="w-full lg:w-1/2 bg-slate-800 p-6 rounded-xl shadow-md text-white flex flex-col justify-between">
+                    <div>
+                        <h3 class="font-bold text-lg border-b border-slate-600 pb-2 mb-4 text-teal-300">Resultados del Análisis</h3>
+                        
+                        <div class="flex justify-between items-center bg-slate-700 p-3 rounded mb-2">
+                            <span class="text-sm">Span del Instrumento:</span>
+                            <span class="font-mono font-bold" id="res-span">--</span>
+                        </div>
+                        <div class="flex justify-between items-center bg-slate-700 p-3 rounded mb-2">
+                            <span class="text-sm">Error Máx. Permitido (EMP):</span>
+                            <span class="font-mono font-bold text-amber-300" id="res-emp">--</span>
+                        </div>
+                        <div class="flex justify-between items-center bg-slate-700 p-3 rounded mb-4">
+                            <span class="text-sm">Error Calculado (E = Vm - Vr):</span>
+                            <span class="font-mono font-bold text-rose-300" id="res-error">--</span>
+                        </div>
+                        <div class="text-center text-sm text-slate-400 mb-2">
+                            Ecuación de Aceptación: <span class="font-mono bg-slate-900 px-2 py-1 rounded text-teal-200">|E| + U &le; EMP</span>
+                        </div>
+                        <div class="text-center font-mono text-lg bg-slate-900 px-2 py-2 rounded mb-6 text-white" id="res-eq">
+                            --
+                        </div>
+                    </div>
+
+                    <div id="res-dictamen" class="text-center p-4 rounded-lg font-bold text-xl uppercase border-2 border-dashed border-slate-500 text-slate-400">
+                        Esperando Datos...
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <script>
+        const navBtns = document.querySelectorAll('.nav-btn');
+        const sections = document.querySelectorAll('.content-section');
+
+        navBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                navBtns.forEach(b => {
+                    b.classList.remove('active');
+                    b.style.borderLeftColor = 'transparent';
+                });
+                btn.classList.add('active');
+                
+                sections.forEach(sec => sec.classList.add('hidden'));
+                const target = document.getElementById(btn.dataset.target);
+                target.classList.remove('hidden');
+                
+                if(btn.dataset.target === 'sec-exactitud') initAccuracyChart();
+            });
+        });
+
+        const concepts = {
+            'vp': { t: 'Variable de Proceso (VP)', d: 'Cualquier condición física, química o fisicoquímica del proceso que es de interés medir, monitorear o controlar.', e: '<li><strong>Presión:</strong> Fuerza sobre unidad de área (bar, psi, kPa).</li><li><strong>Temperatura:</strong> Nivel térmico (ºC, K, ºF).</li><li><strong>Nivel:</strong> Altura (m, %, mm).</li><li><strong>Flujo:</strong> Volumen/masa (m³/h, kg/s).</li>' },
+            'sensor': { t: 'Instrumento (Sensor/Transmisor)', d: 'Dispositivo físico que detecta directamente la variable (sensor) y la convierte/acondiciona en una señal normalizada (transmisor).', e: '<li><strong>Sensor:</strong> Termopar, Resistencia Pt100, Membrana elástica.</li><li><strong>Transmisor:</strong> Electrónica que envía 4-20mA, HART o Modbus.</li>' },
+            'valor': { t: 'Valor Medido', d: 'El resultado cuantitativo final interpretado por el sistema de control (PLC/DCS) tras escalar la señal eléctrica proveniente del instrumento.', e: '<li>Si el transmisor envía 12mA en un rango de 0-100 psi, el <strong>Valor Medido</strong> en pantalla será 50.0 psi.</li>' },
+            'patron': { t: 'Patrón de Referencia', d: 'Medida materializada o sistema destinado a reproducir un valor absoluto de la magnitud. Sirve para comparar la veracidad del instrumento de campo.', e: '<li>Balanza de Pesas Muertas para presión.</li><li>Calibrador de Pozo Seco para temperatura.</li><li>Bloque de acero grado 0 para dimensión.</li>' }
+        };
+
+        const conceptBtns = document.querySelectorAll('.concept-btn');
+        const cdTitle = document.getElementById('cd-title');
+        const cdDesc = document.getElementById('cd-desc');
+        const cdExamples = document.getElementById('cd-examples').querySelector('ul');
+
+        conceptBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                conceptBtns.forEach(b => {
+                    b.classList.remove('border-teal-600', 'bg-teal-100');
+                    b.classList.add('border-stone-400');
+                });
+                btn.classList.add('border-teal-600', 'bg-teal-100');
+                btn.classList.remove('border-stone-400');
+
+                const data = concepts[btn.dataset.info];
+                cdTitle.textContent = data.t;
+                cdDesc.textContent = data.d;
+                cdExamples.innerHTML = data.e;
+            });
+        });
+
+        const traceabilityData = {
+            '1': { t: 'Patrón Internacional (BIPM)', unc: 'Extremadamente Baja', d: 'Definiciones puras del Sistema Internacional (ej. Constante de Planck, velocidad de la luz). Física pura en condiciones perfectas.', e: 'Oficina Internacional de Pesas y Medidas (Francia).' },
+            '2': { t: 'Patrón Nacional (CENAM/NIST)', unc: 'Muy Baja', d: 'Laboratorios primarios que custodian los estándares físicos de un país.', e: 'Relojes atómicos, masas de iridio-platino nacionales.' },
+            '3': { t: 'Laboratorio Acreditado', unc: 'Baja', d: 'Empresas comerciales bajo normativas ISO/IEC 17025. Utilizan patrones calibrados directamente por el ente nacional.', e: 'Laboratorios de Metrología secundarios que emiten certificados oficiales.' },
+            '4': { t: 'Patrón de Taller / Planta', unc: 'Media', d: 'Instrumentos portátiles o de banco utilizados por los técnicos para verificar lazos en el día a día.', e: 'Multímetro Fluke 8846A, Calibrador de bloque seco portátil.' },
+            '5': { t: 'Instrumento de Proceso', unc: 'Alta (Aceptable para Tolerancia)', d: 'El equipo final expuesto a vibración, humedad, calor y desgaste industrial.', e: 'Transmisor de presión de caldera (Tag: PIT-101A).' }
+        };
+
+        const pyrLevels = document.querySelectorAll('.pyramid-level');
+        const trDefault = document.getElementById('trace-default');
+        const trContent = document.getElementById('trace-content');
+        const trTitle = document.getElementById('trace-title');
+        const trUnc = document.getElementById('trace-unc');
+        const trDesc = document.getElementById('trace-desc');
+        const trEx = document.getElementById('trace-example');
+
+        pyrLevels.forEach(lvl => {
+            lvl.addEventListener('click', () => {
+                pyrLevels.forEach(l => l.style.opacity = '0.5');
+                lvl.style.opacity = '1';
+                
+                trDefault.classList.add('hidden');
+                trContent.classList.remove('hidden');
+                
+                const data = traceabilityData[lvl.dataset.level];
+                trTitle.textContent = data.t;
+                trUnc.textContent = 'Incertidumbre: ' + data.unc;
+                trDesc.textContent = data.d;
+                trEx.textContent = data.e;
+            });
+        });
+
+        const sourceTabs = document.querySelectorAll('.source-tab');
+        const tabContents = document.querySelectorAll('.tab-content');
+
+        sourceTabs.forEach(tab => {
+            tab.addEventListener('click', () => {
+                sourceTabs.forEach(t => {
+                    t.classList.remove('text-teal-800', 'border-teal-600', 'bg-white');
+                    t.classList.add('text-slate-600', 'border-transparent');
+                });
+                tab.classList.add('text-teal-800', 'border-teal-600', 'bg-white');
+                tab.classList.remove('text-slate-600', 'border-transparent');
+
+                tabContents.forEach(tc => tc.classList.add('hidden'));
+                document.getElementById(tab.dataset.target).classList.remove('hidden', 'block');
+                document.getElementById(tab.dataset.target).classList.add('block');
+            });
+        });
+
+        let accChartInstance = null;
+        
+        function getScatterData(type) {
+            let pts = [];
+            const generate = (cx, cy, spread) => {
+                for(let i=0; i<15; i++) {
+                    pts.push({ x: cx + (Math.random()-0.5)*spread, y: cy + (Math.random()-0.5)*spread });
+                }
+            };
+            
+            if(type === 'high-high') generate(0, 0, 2);
+            if(type === 'low-high') generate(5, 5, 2);
+            if(type === 'high-low') generate(0, 0, 8);
+            if(type === 'low-low') generate(6, -4, 8);
+            
+            return [{
+                label: 'Mediciones (Vm)',
+                data: pts,
+                backgroundColor: 'rgba(13, 148, 136, 0.7)',
+                pointRadius: 6,
+                pointHoverRadius: 8
+            }, {
+                label: 'Centro (Patrón/Vr)',
+                data: [{x:0, y:0}],
+                backgroundColor: 'rgba(225, 29, 72, 1)',
+                pointStyle: 'crossRot',
+                pointRadius: 10,
+                pointBorderWidth: 3
+            }];
+        }
+
+        const descriptionsAcc = {
+            'high-high': {t: 'Alta Exactitud, Alta Precisión', d: 'Puntos cerca del centro (exacto) y muy agrupados entre sí (preciso). Calibración óptima.'},
+            'low-high': {t: 'Baja Exactitud, Alta Precisión', d: 'Puntos agrupados (preciso) pero alejados del centro. Existe Error Sistemático (requiere ajuste de cero/span).'},
+            'high-low': {t: 'Alta Exactitud, Baja Precisión', d: 'El promedio está en el centro, pero hay gran dispersión. Ruido aleatorio alto, mala repetibilidad.'},
+            'low-low': {t: 'Baja Exactitud, Baja Precisión', d: 'Puntos dispersos y alejados del centro. Instrumento descalibrado y ruidoso. Intervención urgente.'}
+        };
+
+        function initAccuracyChart() {
+            const ctx = document.getElementById('accuracyChart').getContext('2d');
+            
+            if(!accChartInstance) {
+                accChartInstance = new Chart(ctx, {
+                    type: 'scatter',
+                    data: { datasets: getScatterData('high-high') },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        animation: { duration: 600 },
+                        scales: {
+                            x: { min: -10, max: 10, grid: { color: '#e7e5e4', lineWidth: (ctx) => ctx.tick.value === 0 ? 3 : 1 } },
+                            y: { min: -10, max: 10, grid: { color: '#e7e5e4', lineWidth: (ctx) => ctx.tick.value === 0 ? 3 : 1 } }
+                        },
+                        plugins: {
+                            legend: { position: 'bottom' },
+                            tooltip: { enabled: false }
+                        }
+                    }
+                });
+            }
+        }
+
+        const targetBtns = document.querySelectorAll('.target-btn');
+        targetBtns.forEach(btn => {
+            btn.addEventListener('click', () => {
+                targetBtns.forEach(b => {
+                    b.classList.remove('bg-teal-600', 'text-white');
+                    b.classList.add('bg-stone-200', 'text-slate-800');
+                });
+                btn.classList.add('bg-teal-600', 'text-white');
+                btn.classList.remove('bg-stone-200', 'text-slate-800');
+
+                const type = btn.dataset.type;
+                document.getElementById('chart-title-accuracy').textContent = descriptionsAcc[type].t;
+                document.getElementById('chart-desc-accuracy').textContent = descriptionsAcc[type].d;
+
+                if(accChartInstance) {
+                    accChartInstance.data.datasets = getScatterData(type);
+                    accChartInstance.update();
+                }
+            });
+        });
+
+        document.getElementById('btn-calcular').addEventListener('click', () => {
+            const rMin = parseFloat(document.getElementById('calc-rmin').value);
+            const rMax = parseFloat(document.getElementById('calc-rmax').value);
+            const tolPercent = parseFloat(document.getElementById('calc-tol').value);
+            const vr = parseFloat(document.getElementById('calc-vr').value);
+            const vm = parseFloat(document.getElementById('calc-vm').value);
+            const u = parseFloat(document.getElementById('calc-u').value);
+
+            if(isNaN(rMin) || isNaN(rMax) || isNaN(tolPercent) || isNaN(vr) || isNaN(vm) || isNaN(u)) {
+                alert("Por favor, ingrese valores numéricos válidos en todos los campos.");
+                return;
+            }
+
+            const span = rMax - rMin;
+            const emp = span * (tolPercent / 100);
+            const error = vm - vr;
+            const absError = Math.abs(error);
+            const totalDuda = absError + u;
+
+            document.getElementById('res-span').textContent = span.toFixed(2);
+            document.getElementById('res-emp').textContent = '± ' + emp.toFixed(3);
+            document.getElementById('res-error').textContent = (error > 0 ? '+' : '') + error.toFixed(3);
+            
+            document.getElementById('res-eq').textContent = `${absError.toFixed(3)} + ${u.toFixed(3)} = ${totalDuda.toFixed(3)} \u2264 ${emp.toFixed(3)}`;
+
+            const dictamenEl = document.getElementById('res-dictamen');
+            if(totalDuda <= emp) {
+                dictamenEl.textContent = '✅ APROBADO (CONFORME)';
+                dictamenEl.className = 'text-center p-4 rounded-lg font-bold text-xl uppercase bg-teal-900 border-2 border-teal-500 text-teal-300 shadow-[0_0_15px_rgba(45,212,191,0.3)] mt-2';
+            } else {
+                dictamenEl.textContent = '❌ RECHAZADO (O.O.T.)';
+                dictamenEl.className = 'text-center p-4 rounded-lg font-bold text-xl uppercase bg-rose-950 border-2 border-rose-500 text-rose-400 shadow-[0_0_15px_rgba(244,63,94,0.3)] mt-2';
+            }
+        });
+    </script>
+</body>
+</html>
